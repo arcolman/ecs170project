@@ -44,7 +44,14 @@ RUNS = {
     'gcn': {},
 
     # ---- Person 2: depth and width (one change at a time from 'gcn') ----
-    # e.g. 'gcn_1_layer': {'hidden_dims': ()}, 'gcn_3_layers': {'hidden_dims': (16, 16)}, 'gcn_hidden_64': {'hidden_dims': (64,)}
+    'gcn_1_layer': {'hidden_dims': ()},
+    'gcn_3_layers': {'hidden_dims': (16, 16)},
+    'gcn_4_layers': {'hidden_dims': (16, 16, 16)},
+    'gcn_8_layers': {'hidden_dims': (16,) * 7},
+    'gcn_hidden_8': {'hidden_dims': (8,)},
+    'gcn_hidden_32': {'hidden_dims': (32,)},
+    'gcn_hidden_64': {'hidden_dims': (64,)},
+    'gcn_hidden_128': {'hidden_dims': (128,)},
 
     # ---- Person 3: graph and regularization (one change at a time from 'gcn') ----
     # e.g. 'no_graph': {'loader': {'adj_norm': 'identity'}}, 'row_norm': {'loader': {'adj_norm': 'row'}},

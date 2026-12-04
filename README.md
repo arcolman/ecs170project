@@ -217,8 +217,8 @@ Persons 2, 3 and 4 can start at the same time; only Person 4's final configurati
 - **Files:** name figures `<dataset>_<run>_<what>.png`, or `gcn_<what>.png` for a figure covering all datasets. Results go to `result/stage_5_result/`, and report text to `result/stage_5_result/PERSON_<n>_report_text.txt`.
 
 **Person 2: depth and width.**
-- **Runs:** in the Person 2 block, add `gcn_1_layer` (`'hidden_dims': ()`), `gcn_3_layers` (`(16, 16)`), `gcn_4_layers` (`(16, 16, 16)`) and `gcn_8_layers` (seven 16s). Add `gcn_hidden_8`, `gcn_hidden_32`, `gcn_hidden_64` and `gcn_hidden_128` (`'hidden_dims': (64,)` etc.). Run each with `script_gcn <run>`.
-- **Plot:** write `script/stage_5_script/plot_depth_width.py`. It reads `results_log.jsonl` and plots test and validation accuracy against the number of layers, and against the hidden size, with one line per dataset (`Result_Report.SERIES_STYLES` for the styles). Save the result as `gcn_depth.png` and `gcn_width.png`.
+  - **Runs:** the Person 2 block defines `gcn_1_layer`, `gcn_3_layers`, `gcn_4_layers`, `gcn_8_layers`, `gcn_hidden_8`, `gcn_hidden_32`, `gcn_hidden_64` and `gcn_hidden_128`. Run each using `python -m script.stage_5_script.script_gcn <run>` to evaluate on all three datasets.
+  - **Plots and results:** run `python -m script.stage_5_script.plot_depth_width` after the sweep. The plots (`gcn_depth.png` and `gcn_width.png`), detailed table (`depth_width_results.csv`), and `PERSON_2_report_text.txt` are in `result/stage_5_result/`.
 - **Report text:** explain the trend. Deeper GCNs average over larger neighbourhoods until node representations become alike (over-smoothing) and are harder to train. Wider ones add parameters that 20 labels per class may not support.
 
 **Person 3: what the graph and the regularization contribute.**

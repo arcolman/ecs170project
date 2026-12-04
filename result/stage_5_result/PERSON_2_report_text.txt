@@ -1,0 +1,30 @@
+3.7 Ablation Studies — GCN depth and width
+
+We compared 1, 2, 3, 4, and 8 GCN layers with 16 units in each hidden layer. The one-layer model connects node features directly to class logits. We also compared widths 8, 16, 32, 64, and 128 at a fixed depth of two layers. Each run used the same 200-epoch training setup, split seed 42, model seed 1, and 20 labeled training nodes per class. We used validation accuracy to compare configurations and report test accuracy alongside it. The comparison uses the committed baseline and ablations trained on a Windows CPU.
+
+Table. Validation and test accuracy for each depth and width configuration.
+Configuration	Cora val / test (%)	Citeseer val / test (%)	Pubmed val / test (%)
+Baseline	79.80 / 80.76	69.60 / 62.42	83.60 / 84.83
+1 layer	72.40 / 75.90	71.00 / 63.50	78.80 / 81.33
+3 layers	81.00 / 76.86	66.40 / 59.58	81.00 / 82.67
+4 layers	76.60 / 70.95	52.20 / 48.67	78.00 / 81.17
+8 layers	17.40 / 15.24	41.80 / 35.50	56.80 / 62.83
+Width 8	77.40 / 79.24	69.80 / 61.17	85.00 / 84.17
+Width 32	78.80 / 80.29	69.00 / 63.75	83.80 / 84.17
+Width 64	80.60 / 81.05	71.20 / 63.33	82.40 / 83.67
+Width 128	80.80 / 81.71	70.80 / 63.92	84.80 / 83.83
+
+Depth. The highest validation accuracy within the depth sweep by dataset was as follows.
+Cora reached 81.00% validation accuracy with 3 layers (76.86% test).
+Citeseer reached 71.00% validation accuracy with 1 layer (63.50% test).
+Pubmed reached 83.60% validation accuracy with baseline (84.83% test).
+Increasing depth from two to eight layers reduced test accuracy (Cora 80.76% to 15.24%, Citeseer 62.42% to 35.50%, Pubmed 84.83% to 62.83%). Each extra layer mixes information over a larger neighborhood. These scores alone cannot distinguish oversmoothing from harder optimization.
+
+Width. The highest validation accuracy within the width sweep by dataset was as follows.
+Cora reached 80.80% validation accuracy with width 128 (81.71% test).
+Citeseer reached 71.20% validation accuracy with width 64 (63.33% test).
+Pubmed reached 85.00% validation accuracy with width 8 (84.17% test).
+These comparisons use one split and one model seed. The repeated-split analysis will assess how stable the differences are.
+
+Figure caption for gcn_depth.png: Validation and test accuracy versus the number of GCN layers on the three datasets. The dotted line marks the two-layer baseline.
+Figure caption for gcn_width.png: Validation and test accuracy versus hidden width for two-layer GCNs. The dotted line marks the baseline width of 16.
