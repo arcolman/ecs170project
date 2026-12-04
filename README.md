@@ -179,6 +179,18 @@ Draft report text for Sections 1, 2 and 3.1–3.6 is in `result/stage_5_result/P
 
 Persons 2, 3 and 4 can start at the same time; only Person 4's final configuration waits for Persons 2 and 3. Every run takes seconds (Pubmed about 13 s), so a full set of runs takes a few minutes.
 
+**How to start your part (Persons 2–4):**
+1. Get the latest code: in the project folder, run `git checkout main` and then `git pull`.
+2. Copy the `stage_5_data` folder from the group drive so that `data/stage_5_data/cora/node` exists. The datasets are not on GitHub.
+3. Make your branch from `main` (names in the table above), e.g. `git checkout -b gabriel-stage5-depth`.
+4. Check the setup: run `check_data` and `test_gcn` (commands at the top of this section). Both must end with "passed".
+5. Do your part, as described below for your person number:
+   - add your runs to your block in `RUNS` and run them on all three datasets
+   - make your figures
+   - write `result/stage_5_result/PERSON_<n>_report_text.txt`
+   - add a short section with your results to this README
+6. Commit your code and result files (not the datasets), push your branch, and open a pull request on GitHub; the push output prints the link. Aaradhya reviews and merges it.
+
 **Shared rules:**
 - **Same split and seed:** keep split seed 42 and model seed 1, so every run on a dataset trains and tests on the same nodes.
 - **One change per run:** change one setting from the baseline, run it on all three datasets, and give the run a name that says what changed.
