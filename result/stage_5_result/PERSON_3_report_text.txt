@@ -1,0 +1,44 @@
+STAGE 5 PERSON 3 REPORT CONTRIBUTION (ablation: what the graph and the regularization contribute)
+
+Fills the second half of template Section 3.7, after Person 2's depth and width ablation. Every number below is from
+the committed result files: result/stage_5_result/results_all_datasets.csv, the per-dataset <run>_history.json files
+and result/stage_5_result/data_check/check_data_output.txt. All runs use split seed 42 and model seed 1, and change one
+setting from the baseline. Settings are compared on validation accuracy; test accuracy is reported next to it.
+Reproduce with:
+  python -m script.stage_5_script.script_gcn <run>                  (each run below, on all three datasets)
+  python -m script.stage_5_script.plot_graph_regularization         (figures and the table below)
+
+=== Section 3.7 (second half): Graph and regularization ===
+
+We next ask what the links and the regularization contribute. Each run changes one setting of the baseline. Graph runs: no_graph replaces Â with the identity matrix, so every node sees only its own features and the network becomes a two-layer MLP with the same size and training; row_norm uses the mean over the neighbourhood, D^-1 (A + I), instead of the symmetric normalization; no_self_loops drops the + I, so a node's own features reach it only through its neighbours; raw_features leaves the feature vectors un-normalized. Regularization runs: dropout 0 and 0.8 (baseline 0.5), and weight decay 0 and 5 × 10^-3 (baseline 5 × 10^-4).
+
+Table: Validation / test accuracy (%) of each run; the change in test accuracy from the baseline is in brackets.
+
+Run                    Cora                       Citeseer                   Pubmed
+Baseline (gcn)         79.80 / 80.76              69.60 / 62.42              83.60 / 84.83
+No graph (MLP)         58.60 / 59.14 (-21.6)      56.00 / 53.17  (-9.3)      73.00 / 74.17 (-10.7)
+Row normalization      82.00 / 81.24  (+0.5)      70.80 / 62.67  (+0.3)      82.60 / 83.83  (-1.0)
+No self-loops          79.00 / 80.67  (-0.1)      68.20 / 60.42  (-2.0)      77.40 / 77.83  (-7.0)
+Raw features           78.80 / 78.76  (-2.0)      67.60 / 58.67  (-3.7)      83.40 / 83.83  (-1.0)
+No dropout             78.00 / 79.71  (-1.0)      69.80 / 63.25  (+0.8)      84.00 / 83.50  (-1.3)
+Dropout 0.8            82.80 / 81.14  (+0.4)      64.80 / 60.92  (-1.5)      83.20 / 85.00  (+0.2)
+No weight decay        79.00 / 77.62  (-3.1)      63.00 / 56.25  (-6.2)      81.00 / 83.83  (-1.0)
+Weight decay 5e-3      69.20 / 72.57  (-8.2)      47.40 / 40.25 (-22.2)      84.00 / 83.33  (-1.5)
+
+Figure: result/stage_5_result/gcn_graph_reg_accuracy.png
+Caption: Figure 5. Validation and test accuracy of each graph and regularization run on Cora, Citeseer and Pubmed. Dotted lines mark each dataset's baseline; the vertical line separates the graph runs (left) from the regularization runs (right).
+
+What the links add. Removing the graph is by far the largest change: test accuracy falls by 21.6 points on Cora, 10.7 on Pubmed and 9.3 on Citeseer, and validation accuracy falls by a similar amount. The MLP still fits its 20 labels per class (89%, 86% and 97% training accuracy), so it fails by generalizing, not by fitting: with so few labels, the words of a paper alone are a weak signal, and averaging over cited papers adds the labels' information to their unlabelled neighbours. The gain follows the edge homophily of each graph. Citeseer has the fewest same-class edges (73.8%), the fewest links per paper (2.7) and 48 papers with no links, and gains least: the graph removes 20% of the MLP's test errors, against 53% on Cora (81.0% same-class edges). Pubmed's homophily (80.2%) is close to Cora's, but its gain is smaller (41% of errors removed) because its features are already more informative: the MLP alone reaches 74.2% on Pubmed, with only 3 classes, against 59.1% on Cora with 7.
+
+How the graph is normalized matters less. Row normalization gives about the same scores as the symmetric one (within 1 point of test accuracy on every dataset; it has the best validation accuracy of the graph runs on Cora and Citeseer, by 1.2–2.2 points). Self-loops matter most on Pubmed (-7.0 points without them), where the MLP result shows that a paper's own features are informative and the median paper has only 2 links, so leaving its own features out of its average loses much of the signal; on Citeseer the 48 isolated papers get an all-zero input without self-loops (-2.0). Row-normalizing the features helps on all three datasets (1.0–3.7 points of test accuracy), most on Citeseer, where papers have between 8 and 54 non-zero words, so without normalization papers with many words get larger inputs.
+
+Regularization. Figure 6 shows what changes without dropout or weight decay. Without dropout, the training loss is smooth (dropout makes the baseline's curve ragged) and falls lower (0.23 vs 0.38 on Cora), and training accuracy reaches 100% on all three datasets, but the validation loss is almost the same as the baseline's, and accuracy changes by at most 1.3 points. Without weight decay, the training loss falls to 0.08–0.09, and the weights are no longer held small: on Citeseer and Pubmed the validation loss reaches its minimum at epoch 138 and 149 and then rises, so the model overfits, and test accuracy drops on all three datasets (-3.1, -6.2 and -1.0). Citeseer, whose first layer has the most weights (3,703 × 16), is hurt most. Too much weight decay is worse: at 5 × 10^-3 the model underfits Cora and Citeseer (training accuracy 67% and 44%, training loss 1.54 and 1.70), and Citeseer's test accuracy falls by 22.2 points. Pubmed, with only 500 features and 3 classes, is barely affected (-1.5). Dropout 0.8 is the best Cora run on validation (82.8%, +3.0) but loses 4.8 validation points on Citeseer, so the baseline's 0.5 is the safer common value.
+
+Figure: result/stage_5_result/gcn_regularization_curves.png
+Caption: Figure 6. Training loss (solid) and validation loss (dashed) per epoch of the baseline GCN, the GCN without dropout and the GCN without weight decay on each dataset.
+
+In short, the links are what make the GCN work (+9 to +22 points over the same network without them), and the baseline's regularization (dropout 0.5 and weight decay 5 × 10^-4) is close to the best single-seed setting on every dataset. Of these runs, only row normalization (Cora, Citeseer) and dropout 0.8 (Cora only) beat the baseline on validation accuracy, by at most 3 points, which is within the variation between random splits (see the repeated-split results).
+
+=== Notes for Person 4 ===
+- Candidates from this ablation by validation accuracy: row_norm (Cora 82.0, Citeseer 70.8, Pubmed 82.6 vs baseline 79.8 / 69.6 / 83.6) and dropout_0.8 (Cora only). No run beats the baseline on validation on all three datasets.
+- Per-dataset comparison plots, if there is room: result/stage_5_result/<dataset>/<dataset>_graph_reg_comparison.png.

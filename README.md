@@ -233,6 +233,35 @@ Persons 2, 3 and 4 can start at the same time; only Person 4's final configurati
 - **Final configuration:** pick it by validation accuracy from Persons 2 and 3's runs (keep the baseline if nothing beats it). Add it as `final` in the Person 4 block. `restore_best=True`, early stopping on the validation nodes, can be one more candidate.
 - **Report:** assemble the report from `PERSON_1`–`3_report_text.txt` plus your own results. Follow the course template: at most 5 pages, font size 10, team table, Section 3.6 with the mean ± std table, Section 3.7 from Persons 2 and 3. Check that every number matches the committed result files.
 
+### Stage 5 Person 3 results: graph and regularization
+
+```bash
+.venv/bin/python -m script.stage_5_script.script_gcn no_graph          # likewise row_norm, no_self_loops, raw_features,
+                                                                        # no_dropout, dropout_0.8, no_weight_decay, weight_decay_5e-3
+.venv/bin/python -m script.stage_5_script.plot_graph_regularization    # figures and the val / test table
+```
+
+Validation / test accuracy (%), split seed 42, model seed 1, one change from the baseline per run:
+
+| Run | Cora | Citeseer | Pubmed |
+|---|---|---|---|
+| `gcn` (baseline) | 79.80 / 80.76 | 69.60 / 62.42 | 83.60 / 84.83 |
+| `no_graph` (MLP) | 58.60 / 59.14 | 56.00 / 53.17 | 73.00 / 74.17 |
+| `row_norm` | 82.00 / 81.24 | 70.80 / 62.67 | 82.60 / 83.83 |
+| `no_self_loops` | 79.00 / 80.67 | 68.20 / 60.42 | 77.40 / 77.83 |
+| `raw_features` | 78.80 / 78.76 | 67.60 / 58.67 | 83.40 / 83.83 |
+| `no_dropout` | 78.00 / 79.71 | 69.80 / 63.25 | 84.00 / 83.50 |
+| `dropout_0.8` | 82.80 / 81.14 | 64.80 / 60.92 | 83.20 / 85.00 |
+| `no_weight_decay` | 79.00 / 77.62 | 63.00 / 56.25 | 81.00 / 83.83 |
+| `weight_decay_5e-3` | 69.20 / 72.57 | 47.40 / 40.25 | 84.00 / 83.33 |
+
+- **The links matter most:** without them, test accuracy drops 21.6 (Cora), 9.3 (Citeseer) and 10.7 (Pubmed) points. Citeseer, with the fewest same-class links (73.8%), gains least; Pubmed gains less than Cora despite similar homophily because its features alone already reach 74%.
+- **Normalization details matter less:** row vs symmetric normalization is within 1 point; self-loops matter on Pubmed (-7.0) where a node's own features are informative; row-normalizing features helps by 1–4 points.
+- **Regularization:** without weight decay the model overfits (Citeseer -6.2); weight decay 5e-3 underfits Cora and Citeseer (Citeseer -22.2). Dropout changes accuracy by at most 1.5 points on test, but 0.8 costs Citeseer 4.8 validation points.
+- **For the final configuration:** only `row_norm` (Cora, Citeseer) and `dropout_0.8` (Cora) beat the baseline on validation, by at most 3 points.
+
+Report text is in `result/stage_5_result/PERSON_3_report_text.txt`. Figures: `gcn_graph_reg_accuracy.png`, `gcn_regularization_curves.png` and `<dataset>/<dataset>_graph_reg_comparison.png`.
+
 ## Contributing
 
 Work on a branch, open a pull request into `main`, and get a teammate to look it over before merging. Commit code and the result files used in the report, but not the datasets.

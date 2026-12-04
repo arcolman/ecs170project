@@ -47,8 +47,16 @@ RUNS = {
     # e.g. 'gcn_1_layer': {'hidden_dims': ()}, 'gcn_3_layers': {'hidden_dims': (16, 16)}, 'gcn_hidden_64': {'hidden_dims': (64,)}
 
     # ---- Person 3: graph and regularization (one change at a time from 'gcn') ----
-    # e.g. 'no_graph': {'loader': {'adj_norm': 'identity'}}, 'row_norm': {'loader': {'adj_norm': 'row'}},
-    #      'no_dropout': {'dropout': 0.0}, 'no_weight_decay': {'weight_decay': 0.0}
+    # graph: what the links and the preprocessing contribute
+    'no_graph': {'loader': {'adj_norm': 'identity'}},          # links removed: the same network becomes an MLP
+    'row_norm': {'loader': {'adj_norm': 'row'}},               # D^-1 (A + I): plain mean over the neighbourhood
+    'no_self_loops': {'loader': {'self_loops': False}},        # D^-1/2 A D^-1/2: a node's own features left out
+    'raw_features': {'loader': {'normalize_features': False}}, # features not row-normalized
+    # regularization: what dropout and weight decay contribute
+    'no_dropout': {'dropout': 0.0},
+    'dropout_0.8': {'dropout': 0.8},
+    'no_weight_decay': {'weight_decay': 0.0},
+    'weight_decay_5e-3': {'weight_decay': 5e-3},
 
     # ---- Person 4: final configuration (chosen on validation accuracy) ----
 }
