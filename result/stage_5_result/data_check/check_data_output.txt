@@ -1,0 +1,53 @@
+=== cora
+nodes: 2,708, features per node: 1,433 (binary 0/1), non-zero features per node: mean 18.2, min 1, max 30
+links in the file: 5,429; exact duplicates: 0; self-links: 0; links also given in the other direction: 151 pairs
+undirected edges after removing duplicates and self-links: 5,278
+Loading cora dataset...
+degree: mean 3.90, median 3, max 168; isolated nodes (no links): 0
+connected components: 78, largest has 2,485 nodes (91.8%)
+links joining two nodes of the same class (edge homophily): 81.0%
+classes (7), nodes per class and sampled train / val / test nodes:
+  0 Case_Based                  298  train  20  val  42  test  150
+  1 Genetic_Algorithms          418  train  20  val  90  test  150
+  2 Neural_Networks             818  train  20  val 203  test  150
+  3 Probabilistic_Methods       426  train  20  val  87  test  150
+  4 Reinforcement_Learning      217  train  20  val  19  test  150
+  5 Rule_Learning               180  train  20  val   5  test  150
+  6 Theory                      351  train  20  val  54  test  150
+split (split_seed 42): train 140, val 500, test 1050, unused 1,018
+normalized adjacency (sym, self-loops True): 13,264 non-zero entries; nodes without features: 0
+
+=== citeseer
+nodes: 3,312, features per node: 3,703 (binary 0/1), non-zero features per node: mean 31.8, min 8, max 54
+links in the file: 4,715; exact duplicates: 0; self-links: 124; links also given in the other direction: 55 pairs
+undirected edges after removing duplicates and self-links: 4,536
+Loading citeseer dataset...
+degree: mean 2.74, median 2, max 99; isolated nodes (no links): 48
+connected components: 438, largest has 2,110 nodes (63.7%)
+links joining two nodes of the same class (edge homophily): 73.8%
+classes (6), nodes per class and sampled train / val / test nodes:
+  0 AI                          249  train  20  val   6  test  200
+  1 Agents                      596  train  20  val  84  test  200
+  2 DB                          701  train  20  val 126  test  200
+  3 HCI                         508  train  20  val  73  test  200
+  4 IR                          668  train  20  val 113  test  200
+  5 ML                          590  train  20  val  98  test  200
+split (split_seed 42): train 120, val 500, test 1200, unused 1,492
+normalized adjacency (sym, self-loops True): 12,384 non-zero entries; nodes without features: 0
+
+=== pubmed
+nodes: 19,717, features per node: 500 (real-valued (TF-IDF)), non-zero features per node: mean 50.1, min 5, max 122
+links in the file: 44,324; exact duplicates: 0; self-links: 0; links also given in the other direction: 0 pairs
+undirected edges after removing duplicates and self-links: 44,324
+Loading pubmed dataset...
+degree: mean 4.50, median 2, max 171; isolated nodes (no links): 0
+connected components: 1, largest has 19,717 nodes (100.0%)
+links joining two nodes of the same class (edge homophily): 80.2%
+classes (3), nodes per class and sampled train / val / test nodes:
+  0 0                         4,103  train  20  val 108  test  200
+  1 1                         7,739  train  20  val 196  test  200
+  2 2                         7,875  train  20  val 196  test  200
+split (split_seed 42): train 60, val 500, test 600, unused 18,557
+normalized adjacency (sym, self-loops True): 108,365 non-zero entries; nodes without features: 0
+
+Dataset checks passed. Ready for GCN training.

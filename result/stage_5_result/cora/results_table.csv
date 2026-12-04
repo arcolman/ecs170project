@@ -1,0 +1,2 @@
+config,accuracy,precision_weighted,recall_weighted,f1_weighted,f1_macro
+gcn,0.8076,0.8091,0.8076,0.8074,0.8074

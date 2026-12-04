@@ -27,3 +27,10 @@ data/stage_3_data/*
 # Stage 4 text datasets (50,000 review files + jokes); share them through the drive
 data/stage_4_data/*
 !data/stage_4_data/.gitkeep
+
+# Stage 5 graph datasets (cora, citeseer, pubmed; 86 MB) and the instructor ReadMe; share them through the drive
+data/stage_5_data/*
+!data/stage_5_data/.gitkeep
+
+# Course report template, kept locally for filling in the report, not part of the code
+Stage_2-5_Report_Template.pdf

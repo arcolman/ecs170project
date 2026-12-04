@@ -1,0 +1,77 @@
+STAGE 5 PERSON 1 REPORT CONTRIBUTION (shared setup, data, GCN model and baseline results)
+
+Fills template Sections 1, 2, 3.1–3.6 for the baseline. Section 3.7 (ablations) comes from Persons 2 and 3, and the
+repeated-split results and final assembly come from Person 4. Every number below is from the committed result files:
+result/stage_5_result/data_check/check_data_output.txt, result/stage_5_result/results_all_datasets.csv and the
+per-dataset folders.
+
+=== Section 1: Task Description ===
+
+We classify the nodes of three citation graphs: Cora, Citeseer and Pubmed. Each node is a scientific paper described by a bag-of-words feature vector, each link is a citation between two papers, and each paper belongs to one research topic (the class). Only 20 papers per class are labelled for training; the task is to predict the topic of the other papers. Because citing papers usually share a topic, the links carry information the words alone do not, so we use a graph convolutional network (GCN), which combines each paper's features with its neighbours' features. The training is semi-supervised: the whole graph (features and links of all nodes) is visible during training, but only the training nodes' labels are used in the loss.
+
+=== Section 2: Model Description ===
+
+Figure: result/stage_5_result/gcn_architecture.png
+Caption: Figure 1: (a) The two-layer GCN. Both layers use the same fixed normalized adjacency matrix Â. (b) One GCN layer, shown for a node v: v's new vector is a degree-weighted average of its own and its neighbours' vectors, multiplied by a weight matrix shared by all nodes. With two layers, a node's prediction depends on its neighbourhood up to two links away.
+
+We use the GCN of Kipf and Welling (2017). Let A be the N × N adjacency matrix (1 where two papers are linked) and X the N × F feature matrix. A GCN layer computes H' = σ(Â H W + b) with Â = D^-1/2 (A + I) D^-1/2. Adding I gives every node a self-loop, so a node keeps part of its own representation; D is the degree matrix of A + I, and the D^-1/2 scaling on both sides keeps high-degree nodes from dominating. For one node v this is h'_v = σ(Σ_{u ∈ N(v) ∪ {v}} h_u W / sqrt(d_u d_v) + b): an average over v and its neighbours followed by the same linear map W for every node. Our model has two such layers: GCN(F → 16) with ReLU, then GCN(16 → C), followed by a softmax over the C classes. Dropout (p = 0.5) is applied to the input of each layer. A two-layer GCN therefore classifies each paper from its own words and those of papers up to two citations away. The model has 23,063 trainable parameters on Cora (F = 1,433, C = 7), 59,366 on Citeseer (F = 3,703, C = 6) and 8,067 on Pubmed (F = 500, C = 3), almost all in the first layer's F × 16 weight matrix.
+
+=== Section 3.1: Dataset Description ===
+
+Dataset    Nodes    Features            Undirected edges   Classes   Train (per class)   Test (per class)   Edge homophily
+Cora       2,708    1,433 binary        5,278              7         140 (20)            1,050 (150)        81.0%
+Citeseer   3,312    3,703 binary        4,536              6         120 (20)            1,200 (200)        73.8%
+Pubmed     19,717   500 TF-IDF          44,324             3         60 (20)             600 (200)          80.2%
+
+Each dataset has a node file (node id, feature values, class label per line) and a link file (one citation per line). Following the instructor's code, we treat the links as undirected. We count each pair of papers once: 151 Cora pairs and 55 Citeseer pairs are listed in both directions, and Citeseer's 124 links from a paper to itself are dropped, since the model adds one self-loop to every node anyway. Edge homophily, the share of edges that join two papers of the same class, is 74–81%, which is why the links help. The graphs are sparse (mean degree 3.9, 2.7 and 4.5) and not fully connected: Cora has 78 connected components, Citeseer 438 (48 papers have no links at all), and Pubmed is a single component. The Cora classes are Case_Based, Genetic_Algorithms, Neural_Networks, Probabilistic_Methods, Reinforcement_Learning, Rule_Learning and Theory; the Citeseer classes are AI, Agents, DB, HCI, IR and ML; the Pubmed classes are given as 0, 1 and 2.
+
+Partition. As the stage instructions require, we sample at random, separately for each class, 20 training nodes and 150 (Cora) or 200 (Citeseer, Pubmed) test nodes, using a fixed random seed (42) so every experiment uses the same nodes. The test sets are therefore class-balanced even though the classes are not; for example, Citeseer's test set includes 200 of the 249 AI papers. We also sample 500 validation nodes at random from the remaining nodes. They are never trained on; we use them only for the learning curves and for choosing settings in the ablations, so the test nodes are scored only once per model. The node ids of every split are saved in result/stage_5_result/data_check/<dataset>_split.json.
+
+Preprocessing. Each node's feature vector is divided by its sum (row normalization, as in the GCN paper), and the adjacency matrix is normalized to Â as above.
+
+=== Section 3.2: Detailed Experimental Setups ===
+
+The baseline uses the same settings on all three datasets, those of the GCN paper:
+- 2 GCN layers: F → 16 → C, ReLU after the first, softmax output; dropout 0.5 on the input of both layers
+- weights initialized with Glorot (Xavier) uniform initialization, biases with zeros
+- cross-entropy loss on the training nodes only; Adam, learning rate 0.01, weight decay (L2) 5e-4 on all weights
+- full-batch training: each epoch is one forward pass over the whole graph and one gradient step, 200 epochs; the weights after the last epoch are kept (no early stopping)
+- random seeds: model initialization and dropout seed 1, split seed 42
+- implementation: PyTorch with sparse matrix products, CPU (Apple M1). Training, including scoring the validation nodes after every epoch, takes 4.5 s on Cora, 13.7 s on Citeseer and 13.2 s on Pubmed.
+
+=== Section 3.3: Evaluation Metrics ===
+
+We report accuracy and the precision, recall and F1 score for each class, averaged over the classes. Precision for a class is the share of nodes predicted as that class that truly belong to it, recall is the share of the class's nodes predicted correctly, and F1 is their harmonic mean. Because the test sets have the same number of nodes per class, the class-size-weighted and unweighted (macro) averages are equal, and the averaged recall equals accuracy.
+
+=== Section 3.4: Source Code ===
+
+https://github.com/arcolman/ecs170project (Stage 5 code: local_code/stage_5_code/, scripts: script/stage_5_script/; see the README's Stage 5 section to reproduce every result)
+
+=== Section 3.5: Training Convergence Plot ===
+
+Figure: result/stage_5_result/gcn_train_loss_all_datasets.png
+Caption: Figure 2: Training cross-entropy loss per epoch of the baseline GCN on each dataset (full-batch Adam, 200 epochs). The loss is computed on the training nodes with dropout active, so it fluctuates from epoch to epoch.
+
+Optional per-dataset figures (training vs validation loss and accuracy): result/stage_5_result/<dataset>/<dataset>_gcn_curves.png
+
+Training converges on all three datasets. The training loss falls from 1.95 to 0.38 on Cora, 1.79 to 0.45 on Citeseer and 1.10 to 0.24 on Pubmed (the starting values are ln C, i.e. uniform predictions over C classes) and flattens out after about 150 epochs. The validation loss also falls and is lowest near the end of training (epoch 196, 195 and 184), so 200 epochs do not overfit in the sense of a rising validation loss. Validation accuracy, however, reaches its plateau early: within 1 point of its final value by epoch 50 on Cora (78.8% vs 79.8%) and by epoch 100 on Citeseer and Pubmed. After that, only the training loss and the model's confidence keep improving. The final training accuracy is 98–99% on all three datasets against 70–84% on the validation nodes, as expected with only 20 labels per class.
+
+=== Section 3.6: Model Performance ===
+
+Baseline GCN, test nodes (split seed 42, model seed 1):
+
+Dataset    Accuracy  Precision  Recall  F1
+Cora       0.8076    0.8091     0.8076  0.8074
+Citeseer   0.6242    0.6197     0.6242  0.6118
+Pubmed     0.8483    0.8478     0.8483  0.8478
+(precision / recall / F1 are averaged over the classes; with balanced test sets the weighted and macro averages are equal)
+
+Figures (optional): result/stage_5_result/<dataset>/<dataset>_gcn_confusion.png
+
+With 20 labelled papers per class, the GCN classifies 80.8% of the Cora test papers and 84.8% of the Pubmed test papers correctly. On Cora, Genetic_Algorithms is the easiest class (91.3% recall) and Theory the hardest (70.7%); most errors go to related topics, e.g. 13% of Probabilistic_Methods papers are labelled Neural_Networks. On Pubmed, class 0 reaches 91.5% recall and class 2 79.0%.
+
+Citeseer is the hardest dataset, at 62.4% accuracy, and its validation accuracy is higher (69.6%). Two things explain most of this. First, Citeseer's links are the least informative: the lowest edge homophily (73.8%), the lowest mean degree (2.7), and 48 papers with no links, for which the GCN can use only the paper's own words. Second, the test set is class-balanced, so it weights the two hardest classes much more than the random validation set does: AI (34% recall, often labelled Agents or ML) and ML (44% recall, errors spread over all other classes). AI is the smallest class, and 200 of its 249 papers are in the test set. One split and one model seed give a single number per dataset; Person 4 repeats the experiment over several random splits to show how much these results vary.
+
+=== Section 3.7: Handoff note ===
+
+Person 1 supplies the data check, the loader with the required split, the GCN with every architecture and training choice as a setting, and the baseline above. Persons 2 and 3 add the ablation studies (README, Stage 5 section); compare each ablation with the baseline on the validation accuracy first, and report the test scores of all runs.

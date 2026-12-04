@@ -8,7 +8,7 @@ Team course project for ECS 170 (Artificial Intelligence) at UC Davis. Each stag
 | 2 | Handwritten digit classification with a multi-layer perceptron (MLP) | Done |
 | 3 | Image classification with convolutional neural networks (CNN) on MNIST, ORL faces and CIFAR-10 | In progress |
 | 4 | Text classification and generation with recurrent neural networks (RNN) | In progress |
-| 5 | Node classification with graph neural networks (GCN) | Not started |
+| 5 | Node classification with graph convolutional networks (GCN) on Cora, Citeseer and Pubmed | In progress |
 
 ## Setup
 
@@ -123,6 +123,85 @@ The vanilla RNN baseline uses 100-d learned embeddings, one 128-unit tanh recurr
 Person D can run `python -m script.stage_4_script.script_rnn_gen --unit lstm` and `--unit gru`; the model and helper support these units, but Person B has trained only the vanilla RNN. For the primary comparison, change only the unit. Reuse the exact prompts `what did the`, `why did the`, and `how do you`, sampling seeds 1/2/3, temperature 0.8, top-k 20, and at most 60 new tokens. Architecture experiments accept `--hidden-dim`, `--layers`, `--dropout`, and a distinct `--run-name`.
 
 Copying checks exclude the three supplied words and punctuation. Across nine samples, 0 of 57 eligible continuation five-grams occur in training text, and the longest match is four words. A short sample with no five-grams has an undefined match fraction, not zero. These counts do not establish language quality or novelty.
+
+## Stage 5: GCN
+
+Put the instructor's `stage_5_data` folder contents in `data/stage_5_data/`, so that `cora/`, `citeseer/` and `pubmed/` (each with a `node` and a `link` file) sit directly inside it. The course report template is kept at the project root as `Stage_2-5_Report_Template.pdf`; like the datasets, it is git-ignored. Then:
+
+```bash
+.venv/bin/python -m script.stage_5_script.check_data            # dataset statistics for the report, split check, split node ids
+.venv/bin/python -m script.stage_5_script.test_gcn              # quick check on synthetic graphs (no datasets needed)
+.venv/bin/python -m script.stage_5_script.script_gcn            # baseline GCN on cora, citeseer and pubmed (~35 s on CPU)
+.venv/bin/python -m script.stage_5_script.script_gcn <run> cora # any run defined in RUNS, on the datasets named (default: all three)
+.venv/bin/python -m script.stage_5_script.plot_architecture     # architecture diagram for the report
+```
+
+| Dataset | Nodes | Features | Undirected edges | Classes | Train / test nodes (per class) |
+|---|---|---|---|---|---|
+| Cora | 2,708 | 1,433 binary | 5,278 | 7 | 140 / 1,050 (20 / 150) |
+| Citeseer | 3,312 | 3,703 binary | 4,536 | 6 | 120 / 1,200 (20 / 200) |
+| Pubmed | 19,717 | 500 TF-IDF | 44,324 | 3 | 60 / 600 (20 / 200) |
+
+`Dataset_Loader_Node_Classification` is the instructor's loader with these fixes:
+- **Split:** for each class, it samples 20 training nodes and 150 (Cora) or 200 test nodes at random, using `split_seed` 42. The instructor's version had placeholder ranges (the first nodes in file order).
+- **Validation:** 500 random nodes outside train and test are held out for learning curves and for choosing settings. The test nodes are scored once.
+- **Stable class ids:** classes are numbered in sorted-name order. The instructor's version used Python set order, which changes from run to run.
+- **Graph:** links are undirected and binary, so pairs listed both ways and Citeseer's 124 links from a paper to itself count once. One self-loop is then added per node.
+- **Preprocessing:** features are row-normalized, and the adjacency is `D^-1/2 (A + I) D^-1/2`, both as in the GCN paper. `normalize_features`, `adj_norm` (`'sym'`, `'row'` or `'identity'`, the last meaning no graph) and `self_loops` can be changed for ablations.
+- **Output:** the same format as the instructor's: `{'graph': {'X', 'y', 'utility': {'A'}, ...}, 'train_test_val': {'idx_train', 'idx_val', 'idx_test'}, 'classes'}`. Each split's node ids are saved in `result/stage_5_result/data_check/<dataset>_split.json`.
+
+`Method_GCN` is a full-batch GCN (Kipf & Welling 2017): every epoch runs the whole graph forward, and the loss uses only the training nodes' labels.
+- **Settings:** `hidden_dims` (one entry per hidden layer; `(16,)` gives 2 GCN layers), `activation`, `dropout`, `learning_rate`, `weight_decay`, `optimizer_name`, `max_epoch`, `restore_best` (keep the epoch with the best validation accuracy) and `seed`.
+- **Device:** runs on the CPU unless CUDA is available. PyTorch's sparse products are not supported on the Apple GPU.
+
+**Baseline** (the GCN paper's settings, the same on all three datasets): 2 layers (F → 16 → C), ReLU, dropout 0.5, Adam with learning rate 0.01, weight decay 5e-4, 200 epochs, last epoch kept, split seed 42 and model seed 1. Test results:
+
+| Dataset | Accuracy | F1 (macro) | Validation accuracy |
+|---|---|---|---|
+| Cora | 0.8076 | 0.8074 | 0.7980 |
+| Citeseer | 0.6242 | 0.6118 | 0.6960 |
+| Pubmed | 0.8483 | 0.8478 | 0.8360 |
+
+Citeseer is lowest, for two reasons:
+- **Weakest graph:** it has the fewest same-class links (73.8%, vs 81% for Cora and 80% for Pubmed), and 48 of its papers have no links at all.
+- **Balanced test set:** the test set weights its two hardest classes as much as the others: AI (34% recall) and ML (44%). 200 of the 249 AI papers are in the test set.
+
+Draft report text for Sections 1, 2 and 3.1–3.6 is in `result/stage_5_result/PERSON_1_report_text.txt`. The figures are `gcn_architecture.png`, `gcn_train_loss_all_datasets.png` and, per dataset, `<dataset>/<dataset>_gcn_{curves,confusion}.png`.
+
+### Stage 5 split of work
+
+| Person | Task | Report part | Branch |
+|---|---|---|---|
+| Person 1 | Shared setup, data check, GCN, baseline on all three datasets (**done**) | 1, 2, 3.1–3.6 | `<name>-stage5-setup` |
+| Person 2 | Ablation: depth and width | 3.7, first half | `<name>-stage5-depth` |
+| Person 3 | Ablation: what the graph and the regularization contribute | 3.7, second half | `<name>-stage5-graph` |
+| Person 4 | Repeated random splits, final configuration, report assembly | 3.6 (mean ± std), whole report | `<name>-stage5-final` |
+
+Persons 2, 3 and 4 can start at the same time; only Person 4's final configuration waits for Persons 2 and 3. Every run takes seconds (Pubmed about 13 s), so a full set of runs takes a few minutes.
+
+**Shared rules:**
+- **Same split and seed:** keep split seed 42 and model seed 1, so every run on a dataset trains and tests on the same nodes.
+- **One change per run:** change one setting from the baseline, run it on all three datasets, and give the run a name that says what changed.
+- **Where runs go:** add runs to your own block in `RUNS` (`script/stage_5_script/script_gcn.py`), which avoids merge conflicts.
+- **Choosing settings:** compare runs on `val_accuracy` (in `results_all_datasets.csv`), not on test accuracy. The test scores of every run are reported, but they are not used to pick settings.
+- **Files:** name figures `<dataset>_<run>_<what>.png`, or `gcn_<what>.png` for a figure covering all datasets. Results go to `result/stage_5_result/`, and report text to `result/stage_5_result/PERSON_<n>_report_text.txt`.
+
+**Person 2: depth and width.**
+- **Runs:** in the Person 2 block, add `gcn_1_layer` (`'hidden_dims': ()`), `gcn_3_layers` (`(16, 16)`), `gcn_4_layers` (`(16, 16, 16)`) and `gcn_8_layers` (seven 16s). Add `gcn_hidden_8`, `gcn_hidden_32`, `gcn_hidden_64` and `gcn_hidden_128` (`'hidden_dims': (64,)` etc.). Run each with `script_gcn <run>`.
+- **Plot:** write `script/stage_5_script/plot_depth_width.py`. It reads `results_log.jsonl` and plots test and validation accuracy against the number of layers, and against the hidden size, with one line per dataset (`Result_Report.SERIES_STYLES` for the styles). Save the result as `gcn_depth.png` and `gcn_width.png`.
+- **Report text:** explain the trend. Deeper GCNs average over larger neighbourhoods until node representations become alike (over-smoothing) and are harder to train. Wider ones add parameters that 20 labels per class may not support.
+
+**Person 3: what the graph and the regularization contribute.**
+- **Graph runs:** `no_graph` (`{'loader': {'adj_norm': 'identity'}}`, the same network with the links removed, i.e. an MLP), `row_norm` (`{'loader': {'adj_norm': 'row'}}`), `no_self_loops` (`{'loader': {'self_loops': False}}`) and `raw_features` (`{'loader': {'normalize_features': False}}`).
+- **Regularization runs:** `no_dropout` (`'dropout': 0.0`), `dropout_0.8`, `no_weight_decay` (`'weight_decay': 0.0`) and `weight_decay_5e-3`.
+- **Plot:** one comparison figure per dataset against the baseline. `Result_Report.plot_comparison` works for this, or write your own. Use the learning curves to show what changes without dropout or weight decay.
+- **Report text:** `no_graph` vs `gcn` is the key result: how much the links add on each dataset. Relate it to each dataset's edge homophily in `check_data_output.txt`.
+
+**Person 4: robustness, final model, report.**
+- **Repeated splits:** write `script/stage_5_script/script_gcn_repeats.py`. It calls `script_gcn.run_gcn(dataset, run, settings, split_seed=s, save=False)` for 10 split seeds (e.g. 42–51), on the baseline and on the final configuration, and saves the mean ± std of accuracy and F1 per dataset (CSV and a figure).
+  - A quick check gave Citeseer test accuracies of 63.8–68.2% on split seeds 1–3, so differences of a few points between single runs can be noise.
+- **Final configuration:** pick it by validation accuracy from Persons 2 and 3's runs (keep the baseline if nothing beats it). Add it as `final` in the Person 4 block. `restore_best=True`, early stopping on the validation nodes, can be one more candidate.
+- **Report:** assemble the report from `PERSON_1`–`3_report_text.txt` plus your own results. Follow the course template: at most 5 pages, font size 10, team table, Section 3.6 with the mean ± std table, Section 3.7 from Persons 2 and 3. Check that every number matches the committed result files.
 
 ## Contributing
 
