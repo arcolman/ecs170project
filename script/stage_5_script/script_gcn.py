@@ -66,6 +66,8 @@ RUNS = {
     'weight_decay_5e-3': {'weight_decay': 5e-3},
 
     # ---- Person 4: final configuration (chosen on validation accuracy) ----
+    # width 128 is the only Person 2 / 3 run that beats 'gcn' on validation accuracy on all three datasets
+    'final': {'hidden_dims': (128,)},
 }
 SPLIT_SEED = 42
 SEED = 1
